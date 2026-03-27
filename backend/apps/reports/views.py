@@ -9,12 +9,12 @@ from datetime import timedelta
 from apps.sales.models import Sale, SaleItem
 from apps.products.models import Product, ProductVariant
 from apps.purchases.models import Purchase
-from apps.users.permissions import IsAdminOrManager
+from apps.users.permissions import IsAdminOrManager, IsCashierOrAbove
 
 
 class DashboardSummaryView(APIView):
     """Quick stats for the dashboard — today's sales, stock alerts, totals."""
-    permission_classes = [IsAdminOrManager]
+    permission_classes = [IsCashierOrAbove]
 
     def get(self, request):
         today = timezone.localdate()

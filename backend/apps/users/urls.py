@@ -12,4 +12,7 @@ urlpatterns = [
     # User management (admin only)
     path('',                UserListCreateView.as_view(), name='user_list_create'),
     path('<int:pk>/',       UserDetailView.as_view(),     name='user_detail'),
+
+    path('users/', UserListCreateView.as_view()),
+    path('users/<int:pk>/', UserDetailView.as_view()),
 ]
