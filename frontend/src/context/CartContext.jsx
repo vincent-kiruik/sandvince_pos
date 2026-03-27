@@ -23,6 +23,8 @@ export function CartProvider({ children }) {
             .filter(Boolean)
             .join(" - "),
           unit_price: parseFloat(product.selling_price),
+          selling_price: parseFloat(product.selling_price),
+          min_price: parseFloat(product.cost_price),
           quantity: 1,
           max_stock: variant.stock_qty,
         },
@@ -30,13 +32,13 @@ export function CartProvider({ children }) {
     });
   };
 
-  const removeItem = (variant_id) =>
-    setItems((prev) => prev.filter((i) => i.variant_id !== variant_id));
+  const removeItem = (variantId) =>
+    setItems((prev) => prev.filter((i) => i.variant_id !== variantId));
 
-  const updateQty = (variant_id, quantity) => {
+  const updateQty = (variantId, quantity) => {
     if (quantity < 1) return;
     setItems((prev) =>
-      prev.map((i) => (i.variant_id === variant_id ? { ...i, quantity } : i)),
+      prev.map((i) => (i.variant_id === variantId ? { ...i, quantity } : i)),
     );
   };
 
