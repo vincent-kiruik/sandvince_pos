@@ -84,6 +84,26 @@ const NAV_ITEMS = [
     ),
   },
   {
+    to: "/credits",
+    label: "Credits",
+    roles: ["admin", "manager", "cashier"],
+    icon: (
+      <svg
+        className="w-[18px] h-[18px]"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
+        />
+      </svg>
+    ),
+  },
+  {
     to: "/reports",
     label: "Reports",
     roles: ["admin", "manager"],
@@ -149,7 +169,6 @@ export default function Sidebar({ onClose }) {
 
   return (
     <aside className="w-56 h-full min-h-screen bg-white border-r border-gray-100 flex flex-col">
-      {/* Brand */}
       <div className="flex items-center justify-between h-16 px-5 border-b border-gray-100">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center shrink-0">
@@ -171,8 +190,6 @@ export default function Sidebar({ onClose }) {
             Sandvince
           </span>
         </div>
-
-        {/* Close button — mobile only */}
         {onClose && (
           <button onClick={onClose} className="btn-icon lg:hidden">
             <svg
@@ -192,7 +209,6 @@ export default function Sidebar({ onClose }) {
         )}
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {visible.map((item) => (
           <NavLink
@@ -209,7 +225,6 @@ export default function Sidebar({ onClose }) {
         ))}
       </nav>
 
-      {/* Footer */}
       <div className="px-3 pb-4 border-t border-gray-100 pt-3 space-y-1">
         <div className="flex items-center gap-3 px-3 py-2">
           <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center shrink-0">

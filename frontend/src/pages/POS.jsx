@@ -427,6 +427,13 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
   const [agreedPrices, setAgreedPrices] = useState(() =>
     Object.fromEntries(items.map((i) => [i.variant_id, i.unit_price])),
   );
+  const [creditInfo, setCreditInfo] = useState({
+    buyer_name: "",
+    buyer_phone: "",
+    buyer_id_number: "",
+    pledged_date: "",
+    notes: "",
+  });
 
   const getConstraints = (item) => ({
     minAllowed: parseFloat(item.min_price) * 1.4,
@@ -467,6 +474,14 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
     }
     if ((method === "mpesa" || method === "equity") && !ref.trim())
       return toast.error("Enter transaction reference.");
+    if (method === "credit") {
+      if (!creditInfo.buyer_name.trim())
+        return toast.error("Buyer name is required.");
+      if (!creditInfo.buyer_phone.trim())
+        return toast.error("Phone number is required.");
+      if (!creditInfo.pledged_date)
+        return toast.error("Pledged payment date is required.");
+    }
 
     setLoading(true);
     try {
@@ -478,6 +493,7 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
           unit_price: parseFloat(agreedPrices[i.variant_id]),
         })),
       };
+      if (method === "credit") payload.credit_info = creditInfo;
       if (method === "cash") payload.amount_tendered = parseFloat(tendered);
       else payload.transaction_ref = ref.trim();
 
@@ -499,6 +515,7 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
     { id: "cash", label: "Cash", icon: "💵" },
     { id: "mpesa", label: "M-Pesa", icon: "📱" },
     { id: "equity", label: "Equity Till", icon: "🏦" },
+    { id: "credit", label: "Credit", icon: "📋" },
   ];
 
   return (
@@ -711,6 +728,101 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
                   method === "mpesa" ? "e.g. QHJ7KL9234" : "e.g. EQ20240312001"
                 }
               />
+            </div>
+          )}
+
+          {/* Credit info */}
+          {method === "credit" && (
+            <div className="space-y-3">
+              <div className="bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3">
+                <p className="text-xs font-semibold text-yellow-700">
+                  📋 Credit Sale — Stock will be deducted immediately. Payment
+                  collected later.
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  Buyer Full Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={creditInfo.buyer_name}
+                  onChange={(e) =>
+                    setCreditInfo((p) => ({ ...p, buyer_name: e.target.value }))
+                  }
+                  className="input-field"
+                  placeholder="e.g. John Kamau"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  Phone Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={creditInfo.buyer_phone}
+                  onChange={(e) =>
+                    setCreditInfo((p) => ({
+                      ...p,
+                      buyer_phone: e.target.value,
+                    }))
+                  }
+                  className="input-field"
+                  placeholder="e.g. 0712 345 678"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  ID Number{" "}
+                  <span className="text-gray-400 font-normal">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={creditInfo.buyer_id_number}
+                  onChange={(e) =>
+                    setCreditInfo((p) => ({
+                      ...p,
+                      buyer_id_number: e.target.value,
+                    }))
+                  }
+                  className="input-field"
+                  placeholder="National ID or Passport"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  Pledged Payment Date <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={creditInfo.pledged_date}
+                  min={
+                    new Date(Date.now() + 86400000).toISOString().split("T")[0]
+                  }
+                  onChange={(e) =>
+                    setCreditInfo((p) => ({
+                      ...p,
+                      pledged_date: e.target.value,
+                    }))
+                  }
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  Notes{" "}
+                  <span className="text-gray-400 font-normal">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={creditInfo.notes}
+                  onChange={(e) =>
+                    setCreditInfo((p) => ({ ...p, notes: e.target.value }))
+                  }
+                  className="input-field"
+                  placeholder="Any additional notes"
+                />
+              </div>
             </div>
           )}
         </div>

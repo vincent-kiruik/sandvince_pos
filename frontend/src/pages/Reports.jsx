@@ -10,6 +10,7 @@ import {
 } from "../api/reports.api";
 import { formatKES, formatNumber } from "../utils/formatCurrency";
 import toast from "react-hot-toast";
+import { getCreditsApi } from "../api/sales.api";
 
 // ─── Helpers ───────────────────────────────────────────────────
 function StatCard({
@@ -974,6 +975,205 @@ function TopProductsTab() {
     </div>
   );
 }
+function CreditsTab() {
+  const [credits, setCredits] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const load = useCallback(() => {
+    setLoading(true);
+    const params = {};
+    if (statusFilter) params.status = statusFilter;
+    getCreditsApi(params)
+      .then((r) => setCredits(r.data))
+      .catch(() => toast.error("Failed to load credits."))
+      .finally(() => setLoading(false));
+  }, [statusFilter]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const totalCredit = credits.reduce(
+    (s, c) => s + parseFloat(c.total_amount),
+    0,
+  );
+  const totalCollected = credits.reduce(
+    (s, c) => s + parseFloat(c.amount_paid),
+    0,
+  );
+  const totalBalance = credits.reduce((s, c) => s + parseFloat(c.balance), 0);
+
+  const statuses = [
+    { id: "", label: "All" },
+    { id: "unpaid", label: "Unpaid" },
+    { id: "partial", label: "Partial" },
+    { id: "overdue", label: "Overdue" },
+    { id: "paid", label: "Paid" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Total Creditors"
+          value={credits.length}
+          sub="All time"
+        />
+        <StatCard
+          label="Total Credit"
+          value={formatKES(totalCredit)}
+          sub="Amount extended"
+        />
+        <StatCard
+          label="Total Collected"
+          value={formatKES(totalCollected)}
+          sub="Amount received"
+          textColor="text-primary-600"
+        />
+        <StatCard
+          label="Outstanding"
+          value={formatKES(totalBalance)}
+          sub="Still owed"
+          textColor="text-red-600"
+        />
+      </div>
+
+      {/* Status filter */}
+      <div className="flex items-center gap-1 border border-gray-200 rounded-lg p-1 bg-white w-fit">
+        {statuses.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => setStatusFilter(s.id)}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors
+              ${
+                statusFilter === s.id
+                  ? "bg-primary-500 text-white"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Creditors table */}
+      <div className="card overflow-hidden">
+        <div className="p-5 border-b border-gray-100">
+          <SectionHeader
+            title="Creditors List"
+            subtitle="All credit sales with payment status"
+          />
+        </div>
+        {loading ? (
+          <Spinner />
+        ) : credits.length === 0 ? (
+          <EmptyState message="No credit records found" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <th className="th">Buyer</th>
+                  <th className="th">Phone</th>
+                  <th className="th text-center">Sale Date</th>
+                  <th className="th text-center">Pledged Date</th>
+                  <th className="th text-right">Total</th>
+                  <th className="th text-right">Paid</th>
+                  <th className="th text-right">Balance</th>
+                  <th className="th text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {credits.map((c) => (
+                  <tr key={c.id} className="tr">
+                    <td className="td">
+                      <p className="font-semibold text-gray-900">
+                        {c.buyer_name}
+                      </p>
+                      {c.buyer_id_number && (
+                        <p className="text-xs text-gray-400">
+                          ID: {c.buyer_id_number}
+                        </p>
+                      )}
+                    </td>
+                    <td className="td text-gray-600">{c.buyer_phone}</td>
+                    <td className="td text-center text-gray-500">
+                      {new Date(c.created_at).toLocaleDateString("en-KE", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </td>
+                    <td className="td text-center">
+                      <span
+                        className={`text-sm font-medium
+                        ${
+                          c.is_overdue && c.status !== "paid"
+                            ? "text-red-600"
+                            : "text-gray-700"
+                        }`}
+                      >
+                        {new Date(
+                          c.pledged_date + "T00:00:00",
+                        ).toLocaleDateString("en-KE", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </td>
+                    <td className="td text-right font-medium text-gray-800">
+                      {formatKES(c.total_amount)}
+                    </td>
+                    <td className="td text-right text-primary-600 font-medium">
+                      {formatKES(c.amount_paid)}
+                    </td>
+                    <td className="td text-right font-bold text-red-600">
+                      {formatKES(c.balance)}
+                    </td>
+                    <td className="td text-center">
+                      <span
+                        className={
+                          {
+                            unpaid: "badge-yellow",
+                            partial: "badge-blue",
+                            paid: "badge-green",
+                            overdue: "badge-red",
+                          }[c.status] || "badge-gray"
+                        }
+                      >
+                        {c.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="bg-gray-50">
+                  <td className="td font-bold text-gray-900" colSpan={4}>
+                    Total
+                  </td>
+                  <td className="td text-right font-bold text-gray-900">
+                    {formatKES(totalCredit)}
+                  </td>
+                  <td className="td text-right font-bold text-primary-600">
+                    {formatKES(totalCollected)}
+                  </td>
+                  <td className="td text-right font-bold text-red-600">
+                    {formatKES(totalBalance)}
+                  </td>
+                  <td className="td" />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // ─── Main Reports page ─────────────────────────────────────────
 export default function Reports() {
@@ -991,6 +1191,7 @@ export default function Reports() {
     { id: "profit", label: "Profit", icon: "💰" },
     { id: "stock", label: "Stock", icon: "📦" },
     { id: "products", label: "Top Products", icon: "🏆" },
+    { id: "credits", label: "Credits", icon: "📋" },
   ];
 
   return (
@@ -1081,6 +1282,7 @@ export default function Reports() {
         {activeTab === "profit" && <ProfitTab />}
         {activeTab === "stock" && <StockTab />}
         {activeTab === "products" && <TopProductsTab />}
+        {activeTab === "credits" && <CreditsTab />}
       </div>
     </Layout>
   );

@@ -3,6 +3,9 @@ import Layout from "../components/Layout";
 import { getDashboardApi } from "../api/reports.api";
 import { formatKES } from "../utils/formatCurrency";
 import { useAuth } from "../context/useAuth";
+import { getCreditSummaryApi } from "../api/sales.api";
+
+
 
 const StatCard = ({ label, value, sub, icon, color }) => (
   <div className="stat-card flex items-start justify-between">
@@ -75,6 +78,7 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [creditData, setCreditData] = useState(null);
 
   useEffect(() => {
     getDashboardApi()
@@ -82,6 +86,15 @@ export default function Dashboard() {
       .catch(() => setError("Failed to load dashboard data."))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    getCreditSummaryApi()
+      .then((r) => setCreditData(r.data))
+      .catch(() => {});
+  }, []);
+
+
+
 
   const greeting = () => {
     const h = new Date().getHours();
@@ -358,6 +371,165 @@ export default function Dashboard() {
                 )}
               </div>
             </div>
+            {/* Credit summary */}
+            {creditData && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                {/* Upcoming payments */}
+                <div className="card p-6">
+                  <div className="flex items-center justify-between mb-5">
+                    <div>
+                      <h2 className="text-base font-bold text-gray-900">
+                        Upcoming Payments
+                      </h2>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        Credits due soon
+                      </p>
+                    </div>
+                    <span className="badge-blue">
+                      {formatKES(creditData.summary.total_balance)} outstanding
+                    </span>
+                  </div>
+
+                  {creditData.upcoming.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                      <div className="w-10 h-10 bg-green-50 rounded-full flex items-center justify-center mb-2">
+                        <svg
+                          className="w-5 h-5 text-green-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-sm text-gray-500 font-medium">
+                        No upcoming payments
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-0">
+                      {creditData.upcoming.map((c) => {
+                        const days = Math.ceil(
+                          (new Date(c.pledged_date) - new Date()) /
+                            (1000 * 60 * 60 * 24),
+                        );
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between py-3
+                           border-b border-gray-50 last:border-0"
+                          >
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900">
+                                {c.buyer_name}
+                              </p>
+                              <p className="text-xs text-gray-400 mt-0.5">
+                                {c.buyer_phone}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-bold text-gray-900">
+                                {formatKES(c.balance)}
+                              </p>
+                              <p
+                                className={`text-xs mt-0.5 font-medium
+                    ${days <= 2 ? "text-orange-500" : "text-gray-400"}`}
+                              >
+                                {days === 1
+                                  ? "Tomorrow"
+                                  : days === 0
+                                    ? "Today"
+                                    : `In ${days} days`}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Overdue payments */}
+                <div className="card p-6">
+                  <div className="flex items-center justify-between mb-5">
+                    <div>
+                      <h2 className="text-base font-bold text-gray-900">
+                        Overdue Payments
+                      </h2>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        Past pledged date
+                      </p>
+                    </div>
+                    {creditData.overdue.length > 0 && (
+                      <span className="badge-red">
+                        {creditData.overdue.length} overdue
+                      </span>
+                    )}
+                  </div>
+
+                  {creditData.overdue.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                      <div className="w-10 h-10 bg-green-50 rounded-full flex items-center justify-center mb-2">
+                        <svg
+                          className="w-5 h-5 text-green-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-sm text-gray-500 font-medium">
+                        No overdue payments
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-0 overflow-y-auto max-h-64">
+                      {creditData.overdue.map((c) => {
+                        const daysOverdue = Math.floor(
+                          (new Date() - new Date(c.pledged_date)) /
+                            (1000 * 60 * 60 * 24),
+                        );
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between py-3
+                           border-b border-gray-50 last:border-0"
+                          >
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900">
+                                {c.buyer_name}
+                              </p>
+                              <p className="text-xs text-gray-400 mt-0.5">
+                                {c.buyer_phone}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-bold text-red-600">
+                                {formatKES(c.balance)}
+                              </p>
+                              <p className="text-xs text-red-500 mt-0.5 font-medium">
+                                {daysOverdue}d overdue
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

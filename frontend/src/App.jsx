@@ -11,13 +11,24 @@ import Inventory from "./pages/Inventory";
 import Purchases from "./pages/Purchases";
 import Reports from "./pages/Reports";
 import Users from "./pages/Users";
+import Credits from "./pages/Credits";
 
 export default function App() {
   return (
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                fontFamily: '"Plus Jakarta Sans", sans-serif',
+                fontSize: "13px",
+                borderRadius: "10px",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+              },
+            }}
+          />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -59,6 +70,14 @@ export default function App() {
               element={
                 <ProtectedRoute roles={["admin", "manager"]}>
                   <Reports />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/credits"
+              element={
+                <ProtectedRoute>
+                  <Credits />
                 </ProtectedRoute>
               }
             />
