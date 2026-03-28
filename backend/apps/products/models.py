@@ -1,5 +1,6 @@
 from django.db import models
 
+
 class Category(models.Model):
     TYPE_CHOICES = [
         ('clothing_footwear', 'Clothing & Footwear'),
@@ -30,7 +31,7 @@ class Product(models.Model):
     gender        = models.CharField(max_length=10, choices=GENDER_CHOICES, default='none')
     cost_price    = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     selling_price = models.DecimalField(max_digits=10, decimal_places=2)
-    reorder_level = models.PositiveIntegerField(default=3)
+    reorder_level = models.PositiveIntegerField(default=5)
     is_active     = models.BooleanField(default=True)
     created_at    = models.DateTimeField(auto_now_add=True)
 
@@ -50,11 +51,11 @@ class Product(models.Model):
 
 
 class ProductVariant(models.Model):
-    product   = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variants')
-    size      = models.CharField(max_length=20, blank=True, null=True)
-    color     = models.CharField(max_length=50, blank=True, null=True)
-    sku       = models.CharField(max_length=100, unique=True, blank=True, null=True)
-    stock_qty = models.PositiveIntegerField(default=0)
+    product    = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variants')
+    size       = models.CharField(max_length=20, blank=True, null=True)
+    color      = models.CharField(max_length=50, blank=True, null=True)
+    sku        = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    stock_qty  = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -69,4 +70,3 @@ class ProductVariant(models.Model):
     @property
     def is_low_stock(self):
         return self.stock_qty <= self.product.reorder_level
-
