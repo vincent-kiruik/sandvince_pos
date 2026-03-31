@@ -3,10 +3,14 @@ import axiosInstance from "./axiosInstance";
 export const getProductsApi = (params) =>
   axiosInstance.get("/products/", { params });
 export const getProductApi = (id) => axiosInstance.get(`/products/${id}/`);
-export const createProductApi = (data) =>
-  axiosInstance.post("/products/", data);
-export const updateProductApi = (id, data) =>
-  axiosInstance.put(`/products/${id}/`, data);
+export const createProductApi = (formData) =>
+  axiosInstance.post("/products/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+export const updateProductApi = (id, formData) =>
+  axiosInstance.put(`/products/${id}/`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
 export const deleteProductApi = (id) =>
   axiosInstance.delete(`/products/${id}/`);
 
@@ -28,3 +32,9 @@ export const importProductsApi = (formData) =>
   axiosInstance.post("/products/import/", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
+
+export const updateCategoryApi = (id, data) =>
+  axiosInstance.put(`/products/categories/${id}/`, data);
+
+export const deleteCategoryApi = (id) =>
+  axiosInstance.delete(`/products/categories/${id}/`);

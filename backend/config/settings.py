@@ -140,3 +140,12 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 CORS_ALLOW_CREDENTIALS = True
+
+# settings.py
+
+# Increase limits for file uploads (recommended for images up to ~10MB)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024   # 10 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024   # 10 MB
+
+# Optional: Increase max body size if needed
+DATA_UPLOAD_MAX_NUMBER_FILES = 100

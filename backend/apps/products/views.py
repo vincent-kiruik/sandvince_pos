@@ -98,7 +98,11 @@ class ProductListCreateView(APIView):
 
     def post(self, request):
         # Handle variants sent as JSON string in multipart form
-        data = request.data.copy()
+        # Safer way - don't deepcopy when files are involved
+        if request.method == 'POST' or request.method == 'PATCH':
+            data = request.data.dict() if hasattr(request.data, 'dict') else dict(request.data)
+        else:
+            data = request.data.copy()
         import json
         if 'variants' in data and isinstance(data['variants'], str):
             try:

@@ -10,6 +10,8 @@ import {
   updateVariantApi,
   createCategoryApi,
   importProductsApi,
+  deleteCategoryApi,
+  updateCategoryApi
 } from "../api/products.api";
 import { formatKES } from "../utils/formatCurrency";
 import toast from "react-hot-toast";
@@ -450,14 +452,18 @@ Women's Dress,Dresses,women,800,1500,3,S,Red,5`;
 }
 
 // ─── Category Manager Modal ────────────────────────────────────
-function CategoryModal({ onClose }) {
+// ─── UPDATED Category Modal with Edit & Delete ─────────────────
+function CategoryModal({ onClose, onUpdated }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  
+  // For Add/Edit form
   const [name, setName] = useState("");
   const [type, setType] = useState("home_textiles");
-  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState(null);   // null = adding new
 
-  const load = () => {
+  const loadCategories = () => {
     getCategoriesApi()
       .then((r) => setCategories(r.data))
       .catch(() => toast.error("Failed to load categories."))
@@ -465,141 +471,175 @@ function CategoryModal({ onClose }) {
   };
 
   useEffect(() => {
-    load();
+    loadCategories();
   }, []);
 
-  const handleAdd = async (e) => {
+  // Reset form when opening for new category
+  const resetForm = () => {
+    setName("");
+    setType("home_textiles");
+    setEditingId(null);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) return toast.error("Category name is required.");
+
     setSaving(true);
     try {
-      await createCategoryApi({ name: name.trim(), type });
-      toast.success(`"${name}" added.`);
-      setName("");
-      load();
+      if (editingId) {
+        // Update existing category
+        await updateCategoryApi(editingId, { name: name.trim(), type });
+        toast.success("Category updated successfully.");
+      } else {
+        // Create new category
+        await createCategoryApi({ name: name.trim(), type });
+        toast.success("Category added successfully.");
+      }
+
+      resetForm();
+      loadCategories();
+      onUpdated && onUpdated();
     } catch (err) {
-      const msg = err.response?.data?.name?.[0] || "Failed to add category.";
-      toast.error(msg);
+      toast.error(err.response?.data?.name?.[0] || "Operation failed.");
     } finally {
       setSaving(false);
     }
   };
 
+  const handleEdit = (category) => {
+    setName(category.name);
+    setType(category.type);
+    setEditingId(category.id);
+  };
+
+  const handleDelete = async (id, categoryName) => {
+    if (!window.confirm(`Delete category "${categoryName}"?`)) return;
+
+    try {
+      await deleteCategoryApi(id);
+      toast.success("Category deleted.");
+      loadCategories();
+      onUpdated && onUpdated();
+    // eslint-disable-next-line no-unused-vars
+    } catch (err) {
+      toast.error("Failed to delete category.");
+    }
+  };
+
   return (
-    <div
-      className="modal-overlay"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-box p-0 max-w-md">
+        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
             <h2 className="text-base font-bold text-gray-900">
               Manage Categories
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              Categories appear as tabs in the POS
+              {editingId ? "Editing Category" : "Add & Manage Categories"}
             </p>
           </div>
           <button onClick={onClose} className="btn-icon">
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
-        <form
-          onSubmit={handleAdd}
-          className="px-6 py-5 border-b border-gray-100 space-y-3"
-        >
+        {/* Add / Edit Form */}
+        <form onSubmit={handleSubmit} className="px-6 py-5 border-b border-gray-100 space-y-4">
           <p className="text-sm font-semibold text-gray-700">
-            Add New Category
+            {editingId ? "Edit Category" : "Add New Category"}
           </p>
+
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="input-field"
-            placeholder="e.g. Curtains, Vitambaa, Vitenge..."
+            placeholder="e.g. Curtains, Vitambaa..."
             autoFocus
+            required
           />
+
           <div className="grid grid-cols-2 gap-2">
             {[
-              {
-                value: "clothing_footwear",
-                label: "Clothing & Footwear",
-                sub: "Has size & color variants",
-              },
-              {
-                value: "home_textiles",
-                label: "Home Textiles",
-                sub: "Single stock quantity",
-              },
+              { value: "clothing_footwear", label: "Clothing & Footwear" },
+              { value: "home_textiles", label: "Home Textiles" },
             ].map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setType(opt.value)}
                 className={`text-left px-3 py-2 rounded-lg border text-xs font-semibold transition-colors
-                  ${
-                    type === opt.value
-                      ? "border-primary-400 bg-primary-50 text-primary-700"
-                      : "border-gray-200 text-gray-600 hover:border-gray-300"
-                  }`}
+                  ${type === opt.value ? "border-primary-400 bg-primary-50 text-primary-700" : "border-gray-200 text-gray-600 hover:border-gray-300"}`}
               >
                 {opt.label}
-                <p className="text-xs font-normal text-gray-400 mt-0.5">
-                  {opt.sub}
-                </p>
               </button>
             ))}
           </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="btn-primary w-full justify-center"
-          >
-            {saving ? "Adding..." : "+ Add Category"}
-          </button>
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="btn-secondary flex-1"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-primary flex-1"
+            >
+              {saving ? "Saving..." : editingId ? "Update Category" : "Add Category"}
+            </button>
+          </div>
         </form>
 
-        <div className="px-6 py-4 max-h-56 overflow-y-auto">
+        {/* Categories List */}
+        <div className="px-6 py-4 max-h-80 overflow-y-auto">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
-            Existing ({categories.length})
+            Existing Categories ({categories.length})
           </p>
+
           {loading ? (
-            <div className="flex justify-center py-4">
-              <div className="w-5 h-5 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+            <div className="flex justify-center py-8">
+              <div className="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
             </div>
           ) : (
             <div className="space-y-2">
-              {categories.map((c) => (
+              {categories.map((cat) => (
                 <div
-                  key={c.id}
-                  className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg"
+                  key={cat.id}
+                  className="flex items-center justify-between py-3 px-4 bg-gray-50 rounded-xl group"
                 >
-                  <span className="text-sm font-medium text-gray-800">
-                    {c.name}
-                  </span>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-md font-medium
-                    ${
-                      c.type === "clothing_footwear"
-                        ? "bg-blue-50 text-blue-600"
-                        : "bg-green-50 text-green-600"
-                    }`}
-                  >
-                    {c.type === "clothing_footwear" ? "Clothing" : "Home"}
-                  </span>
+                  <div>
+                    <span className="font-medium text-gray-800">{cat.name}</span>
+                    <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${
+                      cat.type === "clothing_footwear" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"
+                    }`}>
+                      {cat.type === "clothing_footwear" ? "Variants" : "Single Stock"}
+                    </span>
+                  </div>
+
+                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => handleEdit(cat)}
+                      className="btn-icon text-blue-600 hover:text-blue-700"
+                      title="Edit"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      onClick={() => handleDelete(cat.id, cat.name)}
+                      className="btn-icon text-red-500 hover:text-red-600"
+                      title="Delete"
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -607,11 +647,8 @@ function CategoryModal({ onClose }) {
         </div>
 
         <div className="px-6 py-4 border-t border-gray-100">
-          <button
-            onClick={onClose}
-            className="btn-secondary w-full justify-center"
-          >
-            Done
+          <button onClick={onClose} className="btn-secondary w-full">
+            Close
           </button>
         </div>
       </div>
@@ -685,34 +722,47 @@ function VariantRow({ variant, onChange, onRemove, isHomeTex }) {
 }
 
 // ─── Product Modal ─────────────────────────────────────────────
+// ─── FIXED Product Modal ─────────────────────────────────────
 function ProductModal({ product, categories, onClose, onSaved }) {
   const isEdit = !!product;
-  const isHomeTex = (catId, cats) => {
-    const cat = cats.find((c) => c.id === parseInt(catId));
-    return cat?.type === "home_textiles";
-  };
 
   const [form, setForm] = useState({
     name: product?.name || "",
-    category: product?.category || "",
+    category: product?.category?.toString() || "",
     gender: product?.gender || "none",
     cost_price: product?.cost_price || "",
     selling_price: product?.selling_price || "",
     reorder_level: product?.reorder_level || 5,
   });
+
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(product?.image_url || null);
-  const [variants, setVariants] = useState(
-    product?.variants?.length
-      ? product.variants.map((v) => ({ ...v, _existing: true }))
-      : [{ size: "", color: "", stock_qty: 0 }],
-  );
+
+  const [variants, setVariants] = useState(() => {
+    if (product?.variants?.length > 0) {
+      return product.variants.map((v) => ({ ...v, _existing: true }));
+    }
+    return [{ size: "", color: "", stock_qty: 0 }];
+  });
+
+  const [isHomeTextiles, setIsHomeTextiles] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const homeTextiles = isHomeTex(form.category, categories);
+  // Update home textiles flag when category changes
+  useEffect(() => {
+    if (form.category && categories.length > 0) {
+      const selectedCat = categories.find(
+        (c) => c.id === parseInt(form.category),
+      );
+      setIsHomeTextiles(selectedCat?.type === "home_textiles");
+    } else {
+      setIsHomeTextiles(false);
+    }
+  }, [form.category, categories]);
 
-  const handleChange = (e) =>
-    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
   const handleImageChange = (file) => {
     setImageFile(file);
@@ -726,43 +776,60 @@ function ProductModal({ product, categories, onClose, onSaved }) {
   };
 
   const addVariant = () =>
-    setVariants((p) => [...p, { size: "", color: "", stock_qty: 0 }]);
-  const updateVariant = (i, val) =>
-    setVariants((p) => p.map((v, idx) => (idx === i ? val : v)));
-  const removeVariant = (i) =>
-    setVariants((p) => p.filter((_, idx) => idx !== i));
+    setVariants((prev) => [...prev, { size: "", color: "", stock_qty: 0 }]);
+  const updateVariant = (index, val) =>
+    setVariants((prev) => prev.map((v, i) => (i === index ? val : v)));
+  const removeVariant = (index) =>
+    setVariants((prev) => prev.filter((_, i) => i !== index));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!form.name.trim()) return toast.error("Product name is required.");
     if (!form.category) return toast.error("Please select a category.");
     if (!form.selling_price) return toast.error("Selling price is required.");
 
     setSaving(true);
+
     try {
-      // Build FormData for multipart (image upload)
       const formData = new FormData();
-      Object.entries(form).forEach(([k, v]) => formData.append(k, v));
-      if (imageFile) formData.append("image", imageFile);
+
+      Object.entries(form).forEach(([key, value]) => {
+        if (value !== "" && value !== null) formData.append(key, value);
+      });
+
+      formData.set("category", parseInt(form.category));
+      if (form.cost_price)
+        formData.set("cost_price", parseFloat(form.cost_price));
+      formData.set("selling_price", parseFloat(form.selling_price));
+
+      if (imageFile instanceof File) {
+        formData.append("image", imageFile);
+      }
 
       if (!isEdit) {
-        const variantsPayload = homeTextiles
-          ? []
-          : variants.map((v) => ({
+        const res = await createProductApi(formData);
+        const productId = res.data.id;
+
+        if (!isHomeTextiles) {
+          for (const v of variants) {
+            await createVariantApi(productId, {
               size: v.size || null,
               color: v.color || null,
               stock_qty: v.stock_qty,
-            }));
-        formData.append("variants", JSON.stringify(variantsPayload));
-        await createProductApi(formData);
-        toast.success("Product added.");
+            });
+          }
+        }
+        toast.success("Product added successfully.");
       } else {
+        // ✅ Changed to PUT (since your backend allows PUT)
         await updateProductApi(product.id, formData);
+
         for (const v of variants) {
           if (v._existing && v.id) {
             await updateVariantApi(product.id, v.id, {
-              size: v.size,
-              color: v.color,
+              size: v.size || null,
+              color: v.color || null,
               stock_qty: v.stock_qty,
             });
           } else if (!v._existing) {
@@ -773,13 +840,17 @@ function ProductModal({ product, categories, onClose, onSaved }) {
             });
           }
         }
-        toast.success("Product updated.");
+        toast.success("Product updated successfully.");
       }
+
       onSaved();
       onClose();
     } catch (err) {
-      const msg = err.response?.data;
-      toast.error(typeof msg === "string" ? msg : "Failed to save product.");
+      console.error("Error:", err.response?.data);
+      toast.error(
+        JSON.stringify(err.response?.data?.detail || err.response?.data) ||
+          "Failed to save product.",
+      );
     } finally {
       setSaving(false);
     }
@@ -791,8 +862,7 @@ function ProductModal({ product, categories, onClose, onSaved }) {
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="bg-white rounded-2xl shadow-dropdown w-full max-w-lg mx-4
-                      flex flex-col overflow-hidden"
+        className="bg-white rounded-2xl shadow-dropdown w-full max-w-lg mx-4 flex flex-col overflow-hidden"
         style={{ maxHeight: "min(92dvh, 760px)" }}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
@@ -821,7 +891,6 @@ function ProductModal({ product, categories, onClose, onSaved }) {
           className="flex flex-col flex-1 overflow-hidden"
         >
           <div className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
-            {/* Image upload */}
             <ImageUpload value={imagePreview} onChange={handleImageChange} />
 
             {/* Name */}
@@ -877,7 +946,7 @@ function ProductModal({ product, categories, onClose, onSaved }) {
               </div>
             </div>
 
-            {/* Prices */}
+            {/* Prices & Reorder */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -911,7 +980,6 @@ function ProductModal({ product, categories, onClose, onSaved }) {
               </div>
             </div>
 
-            {/* Reorder level */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Reorder Level
@@ -926,65 +994,53 @@ function ProductModal({ product, categories, onClose, onSaved }) {
               />
             </div>
 
-            {/* Variants */}
-            {!isEdit && (
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-sm font-semibold text-gray-700">
-                    {homeTextiles ? "Stock Quantity" : "Variants"}
-                  </label>
-                  {!homeTextiles && (
-                    <button
-                      type="button"
-                      onClick={addVariant}
-                      className="btn-ghost text-primary-600 text-xs"
-                    >
-                      + Add variant
-                    </button>
-                  )}
-                </div>
-
-                {homeTextiles ? (
-                  <input
-                    type="number"
-                    min="0"
-                    className="input-field"
-                    placeholder="Initial stock quantity"
-                    value={variants[0]?.stock_qty || 0}
-                    onChange={(e) =>
-                      setVariants([
-                        { stock_qty: parseInt(e.target.value) || 0 },
-                      ])
-                    }
-                  />
-                ) : (
-                  <div className="space-y-2">
-                    {!homeTextiles && (
-                      <div className="grid grid-cols-3 gap-2 px-1">
-                        <span className="text-xs font-semibold text-gray-400">
-                          SIZE <span className="font-normal">(M, 32…)</span>
-                        </span>
-                        <span className="text-xs font-semibold text-gray-400">
-                          COLOR
-                        </span>
-                        <span className="text-xs font-semibold text-gray-400">
-                          STOCK
-                        </span>
-                      </div>
-                    )}
-                    {variants.map((v, i) => (
-                      <VariantRow
-                        key={i}
-                        variant={v}
-                        isHomeTex={homeTextiles}
-                        onChange={(val) => updateVariant(i, val)}
-                        onRemove={() => removeVariant(i)}
-                      />
-                    ))}
-                  </div>
+            {/* Variants Section */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-sm font-semibold text-gray-700">
+                  {isHomeTextiles ? "Stock Quantity" : "Variants"}
+                </label>
+                {!isHomeTextiles && (
+                  <button
+                    type="button"
+                    onClick={addVariant}
+                    className="btn-ghost text-primary-600 text-xs"
+                  >
+                    + Add variant
+                  </button>
                 )}
               </div>
-            )}
+
+              {isHomeTextiles ? (
+                <input
+                  type="number"
+                  min="0"
+                  className="input-field"
+                  placeholder="Initial stock quantity"
+                  value={variants[0]?.stock_qty || 0}
+                  onChange={(e) =>
+                    setVariants([{ stock_qty: parseInt(e.target.value) || 0 }])
+                  }
+                />
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-2 px-1 text-xs font-semibold text-gray-400">
+                    <span>SIZE</span>
+                    <span>COLOR</span>
+                    <span>STOCK</span>
+                  </div>
+                  {variants.map((v, i) => (
+                    <VariantRow
+                      key={i}
+                      variant={v}
+                      isHomeTex={false}
+                      onChange={(val) => updateVariant(i, val)}
+                      onRemove={() => removeVariant(i)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50 shrink-0">
@@ -1000,16 +1056,7 @@ function ProductModal({ product, categories, onClose, onSaved }) {
               disabled={saving}
               className="btn-primary flex-1 justify-center"
             >
-              {saving ? (
-                <>
-                  <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                  Saving...
-                </>
-              ) : isEdit ? (
-                "Save Changes"
-              ) : (
-                "Add Product"
-              )}
+              {saving ? "Saving..." : isEdit ? "Save Changes" : "Add Product"}
             </button>
           </div>
         </form>
@@ -1217,7 +1264,7 @@ export default function Inventory() {
     <Layout>
       <div className="p-6 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col gap-3">
           <div>
             <h1 className="page-title">
               Inventory
@@ -1556,8 +1603,14 @@ export default function Inventory() {
         />
       )}
       {showCategories && (
-        <CategoryModal onClose={() => setShowCategories(false)} />
+        <CategoryModal
+          onClose={() => setShowCategories(false)}
+          onUpdated={() => {
+            getCategoriesApi().then((r) => setCategories(r.data));
+          }}
+        />
       )}
+
       {showImport && (
         <ImportModal
           onClose={() => setShowImport(false)}

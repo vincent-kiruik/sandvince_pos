@@ -45,61 +45,67 @@ function CategoryTabs({ categories, active, onChange }) {
 function ProductCard({ product, onSelectVariant }) {
   const isOut = product.total_stock === 0;
 
-  // ─── Compute price range ───────────────────────────────
-  const cost = product.cost_price || 0;
-  const min = product.min_price || 0;
-  const selling = product.selling_price || 0;
-
-  const marginMin = cost * 1.4; // 40% margin
-  const finalMin = Math.max(min, marginMin);
-
   return (
     <div
       onClick={() => !isOut && onSelectVariant(product)}
-      className={`card p-4 transition-all duration-150 select-none
-        ${
-          isOut
-            ? "opacity-50 cursor-not-allowed"
-            : "cursor-pointer hover:border-primary-300 hover:shadow-md active:scale-[0.98]"
-        }`}
+      className={`card p-3 transition-all duration-150 select-none group
+        ${isOut ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:shadow-md active:scale-[0.98]"}`}
     >
-      <div className="w-full h-20 bg-gray-50 rounded-lg flex items-center justify-center mb-3">
-        <svg
-          className="w-8 h-8 text-gray-300"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+      {/* Product Image */}
+      <div className="relative w-full h-36 bg-gray-100 rounded-xl overflow-hidden mb-3">
+        {product.image_url ? (
+          <img
+            src={product.image_url}
+            alt={product.name}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
-        </svg>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <svg
+              className="w-12 h-12 text-gray-300"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16V4a2 2 0 00-2-2H6a2 2 0 00-2 2v12z"
+              />
+            </svg>
+          </div>
+        )}
+
+        {/* Stock Indicator */}
+        {isOut ? (
+          <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+            Out of Stock
+          </div>
+        ) : (
+          product.total_stock <= 5 && (
+            <div className="absolute top-2 right-2 bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+              Low Stock
+            </div>
+          )
+        )}
       </div>
 
-      <p className="text-sm font-semibold text-gray-900 truncate">
+      {/* Product Info */}
+      <p className="text-sm font-semibold text-gray-900 line-clamp-2 leading-tight">
         {product.name}
       </p>
 
-      <p className="text-xs text-gray-400 mt-0.5 truncate">
-        {product.category_name}
-      </p>
+      <p className="text-xs text-gray-500 mt-1">{product.category_name}</p>
 
-      <div className="flex items-center justify-between mt-2">
-        {/* Price Range */}
-        <span className="text-sm font-bold text-primary-600">
-          {formatKES(finalMin)} - {formatKES(selling)}
+      <div className="flex items-center justify-between mt-3">
+        <span className="text-base font-bold text-primary-600">
+          {formatKES(product.selling_price)}
         </span>
 
-        {isOut ? (
-          <span className="badge-red">Out</span>
-        ) : (
-          <span className="text-xs text-gray-400">
-            {product.total_stock} left
-          </span>
-        )}
+        <span className="text-xs text-gray-400">
+          {product.total_stock} left
+        </span>
       </div>
     </div>
   );
