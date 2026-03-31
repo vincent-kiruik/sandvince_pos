@@ -19,7 +19,12 @@ export const getVariantsApi = (productId) =>
   axiosInstance.get(`/products/${productId}/variants/`);
 export const createVariantApi = (productId, data) =>
   axiosInstance.post(`/products/${productId}/variants/`, data);
-export const updateVariantApi = (productId, variantId, data) =>
-  axiosInstance.put(`/products/${productId}/variants/${variantId}/`, data);
-export const deleteVariantApi = (productId, variantId) =>
-  axiosInstance.delete(`/products/${productId}/variants/${variantId}/`);
+export const updateVariantApi = (productId, id, data) =>
+  axiosInstance.put(`/products/${productId}/variants/${id}/`, data);
+export const deleteVariantApi = (productId, id) =>
+  axiosInstance.delete(`/products/${productId}/variants/${id}/`);
+
+export const importProductsApi = (formData) =>
+  axiosInstance.post("/products/import/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });

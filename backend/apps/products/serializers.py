@@ -32,6 +32,7 @@ class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     total_stock   = serializers.IntegerField(read_only=True)
     is_low_stock  = serializers.BooleanField(read_only=True)
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model  = Product
@@ -39,22 +40,31 @@ class ProductSerializer(serializers.ModelSerializer):
             'id', 'name', 'category', 'category_name', 'gender',
             'cost_price', 'selling_price', 'reorder_level',
             'is_active', 'total_stock', 'is_low_stock',
-            'variants', 'created_at',
+            'variants', 'created_at','image','image_url',
         ]
         read_only_fields = ['id', 'created_at']
+
+        def get_image_url(self,obj):
+            if obj.image:
+                request = self.context.get('request')
+                if request:
+                    return request.build_absolute_uri(obj.image.url)
+                return obj.image.url
+            return None
 
 
 class CreateProductSerializer(serializers.ModelSerializer):
     """Used when creating a product.
     Accepts variants as nested input without requiring product id."""
     variants = NestedVariantSerializer(many=True, required=False)
+    image = serializers.ImageField(required=False, allow_null = True)
 
     class Meta:
         model  = Product
         fields = [
             'name', 'category', 'gender',
             'cost_price', 'selling_price',
-            'reorder_level', 'variants',
+            'reorder_level', 'variants','image',
         ]
 
     def create(self, validated_data):

@@ -6,6 +6,7 @@ from .views import (
     ProductDetailView,
     VariantListCreateView,
     VariantDetailView,
+    ProductImportView,
 )
 
 urlpatterns = [
@@ -20,4 +21,5 @@ urlpatterns = [
     # Variants
     path('<int:product_id>/variants/',          VariantListCreateView.as_view(), name='variant_list_create'),
     path('<int:product_id>/variants/<int:pk>/', VariantDetailView.as_view(),     name='variant_detail'),
+    path('import/', ProductImportView.as_view(), name  = 'product_import'),
 ]
