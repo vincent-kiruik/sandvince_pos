@@ -153,7 +153,7 @@ class CreateSaleSerializer(serializers.Serializer):
 
                 unit_price  = item.get('unit_price') or variant.product.selling_price
                 cost_price  = variant.product.cost_price
-                min_allowed = cost_price * 1.4
+                min_allowed = cost_price* float(1.4)
                 max_allowed = variant.product.selling_price
 
                 if unit_price < min_allowed:

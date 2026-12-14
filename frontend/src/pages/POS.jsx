@@ -40,8 +40,36 @@ function CategoryTabs({ categories, active, onChange }) {
     </div>
   );
 }
+// ─── Image Preview Modal ───────────────────────────────────────
+// ─── Image Preview Modal (Stable Version) ─────────────────────
+function ImagePreviewModal({ imageUrl, onClose }) {
+  return (
+    <div 
+      className="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div 
+        className="relative max-w-4xl w-full max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute -top-12 right-4 text-white text-4xl hover:text-gray-300 transition-colors"
+        >
+          ✕
+        </button>
+        <img
+          src={imageUrl}
+          alt="Product Preview"
+          className="w-full h-auto max-h-[85vh] object-contain rounded-2xl shadow-2xl"
+        />
+      </div>
+    </div>
+  );
+}
 
-// ─── Product card ──────────────────────────────────────────────
+// ─── FIXED ProductCard ───────────────────────────────────────
+// ─── Product Card with Image ───────────────────────────────────
 function ProductCard({ product, onSelectVariant }) {
   const isOut = product.total_stock === 0;
 
@@ -82,12 +110,10 @@ function ProductCard({ product, onSelectVariant }) {
           <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-medium">
             Out of Stock
           </div>
-        ) : (
-          product.total_stock <= 5 && (
-            <div className="absolute top-2 right-2 bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-medium">
-              Low Stock
-            </div>
-          )
+        ) : product.total_stock <= 5 && (
+          <div className="absolute top-2 right-2 bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+            Low Stock
+          </div>
         )}
       </div>
 
@@ -110,8 +136,6 @@ function ProductCard({ product, onSelectVariant }) {
     </div>
   );
 }
-
-
 // ─── Variant picker modal ──────────────────────────────────────
 function VariantPicker({ product, onSelect, onClose }) {
   const hasVariants = product.variants.some((v) => v.size || v.color);
@@ -424,12 +448,15 @@ function CartPanel({ onCheckout, onClose, isMobile }) {
   );
 }
 
+
 // ─── Checkout modal ────────────────────────────────────────────
 function CheckoutModal({ total, items, onClose, onSuccess }) {
   const [method, setMethod] = useState("cash");
   const [tendered, setTendered] = useState("");
   const [ref, setRef] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showCreditModal, setShowCreditModal] = useState(false);
+
   const [agreedPrices, setAgreedPrices] = useState(() =>
     Object.fromEntries(items.map((i) => [i.variant_id, i.unit_price])),
   );
@@ -658,10 +685,17 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
                 <button
                   key={m.id}
                   onClick={() => {
+                    if (m.id === "credit") {
+                      setShowCreditModal(true);
+                      return;
+                    }
+
                     setMethod(m.id);
                     setRef("");
-                    if (m.id === "cash" && pricesValid)
+
+                    if (m.id === "cash" && pricesValid) {
                       setTendered(agreedTotal.toFixed(2));
+                    }
                   }}
                   className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border
                     text-sm font-semibold transition-all
@@ -736,101 +770,6 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
               />
             </div>
           )}
-
-          {/* Credit info */}
-          {method === "credit" && (
-            <div className="space-y-3">
-              <div className="bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3">
-                <p className="text-xs font-semibold text-yellow-700">
-                  📋 Credit Sale — Stock will be deducted immediately. Payment
-                  collected later.
-                </p>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Buyer Full Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={creditInfo.buyer_name}
-                  onChange={(e) =>
-                    setCreditInfo((p) => ({ ...p, buyer_name: e.target.value }))
-                  }
-                  className="input-field"
-                  placeholder="e.g. John Kamau"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Phone Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  value={creditInfo.buyer_phone}
-                  onChange={(e) =>
-                    setCreditInfo((p) => ({
-                      ...p,
-                      buyer_phone: e.target.value,
-                    }))
-                  }
-                  className="input-field"
-                  placeholder="e.g. 0712 345 678"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  ID Number{" "}
-                  <span className="text-gray-400 font-normal">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={creditInfo.buyer_id_number}
-                  onChange={(e) =>
-                    setCreditInfo((p) => ({
-                      ...p,
-                      buyer_id_number: e.target.value,
-                    }))
-                  }
-                  className="input-field"
-                  placeholder="National ID or Passport"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Pledged Payment Date <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  value={creditInfo.pledged_date}
-                  min={
-                    new Date(Date.now() + 86400000).toISOString().split("T")[0]
-                  }
-                  onChange={(e) =>
-                    setCreditInfo((p) => ({
-                      ...p,
-                      pledged_date: e.target.value,
-                    }))
-                  }
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Notes{" "}
-                  <span className="text-gray-400 font-normal">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={creditInfo.notes}
-                  onChange={(e) =>
-                    setCreditInfo((p) => ({ ...p, notes: e.target.value }))
-                  }
-                  className="input-field"
-                  placeholder="Any additional notes"
-                />
-              </div>
-            </div>
-          )}
         </div>
 
         {/* ── Fixed footer — always visible ── */}
@@ -863,6 +802,71 @@ function CheckoutModal({ total, items, onClose, onSuccess }) {
     </div>
   );
 }
+
+//----credit modal---
+function CreditModal({ onClose, onSubmit }) {
+  const [form, setForm] = useState({
+    buyer_name: "",
+    buyer_phone: "",
+    buyer_id_number: "",
+    pledged_date: "",
+    notes: "",
+  });
+
+  const handleSubmit = () => {
+    if (!form.buyer_name.trim()) return toast.error("Buyer name is required.");
+    if (!form.buyer_phone.trim())
+      return toast.error("Phone number is required.");
+    if (!form.pledged_date) return toast.error("Pledged date is required.");
+
+    onSubmit(form); // 🔥 send data back
+  };
+
+  return (
+    <div
+      className="modal-overlay"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+        <h2 className="text-lg font-bold mb-4">Credit Sale</h2>
+
+        <input
+          type="text"
+          placeholder="Buyer Name"
+          className="input-field mb-2"
+          value={form.buyer_name}
+          onChange={(e) =>
+            setForm((p) => ({ ...p, buyer_name: e.target.value }))
+          }
+        />
+
+        <input
+          type="text"
+          placeholder="Phone"
+          className="input-field mb-2"
+          value={form.buyer_phone}
+          onChange={(e) =>
+            setForm((p) => ({ ...p, buyer_phone: e.target.value }))
+          }
+        />
+
+        <input
+          type="date"
+          className="input-field mb-2"
+          value={form.pledged_date}
+          onChange={(e) =>
+            setForm((p) => ({ ...p, pledged_date: e.target.value }))
+          }
+        />
+
+        <button onClick={handleSubmit} className="btn-primary w-full mt-3">
+          Complete Credit Sale
+        </button>
+      </div>
+    </div>
+  );
+}
+
 
 // ─── Receipt modal ─────────────────────────────────────────────
 function ReceiptModal({ sale, onNewSale }) {
@@ -952,13 +956,13 @@ function ReceiptModal({ sale, onNewSale }) {
 // ─── Main POS ──────────────────────────────────────────────────
 export default function POS() {
   const { items, addItem, clearCart, total } = useCart();
-
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
   const [variantProduct, setVariantProduct] = useState(null);
+  const [showCreditModal,setShowCreditModal] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
   const [completedSale, setCompletedSale] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -1005,6 +1009,33 @@ export default function POS() {
     setCartOpen(false);
     setShowCheckout(true);
   };
+
+  const handleCheckoutWithCredit = async (creditData) => {
+    if (!pricesValid) return toast.error("Fix agreed prices before charging.");
+
+    setLoading(true);
+
+    try {
+      const payload = {
+        payment_method: "credit",
+        credit_info: creditData,
+        items: items.map((i) => ({
+          variant_id: i.variant_id,
+          quantity: i.quantity,
+          unit_price: parseFloat(agreedPrices[i.variant_id]),
+        })),
+      };
+
+      const res = await createSaleApi(payload);
+      toast.success("Credit sale recorded!");
+      onSuccess(res.data);
+    } catch (err) {
+      toast.error("Checkout failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   return (
     <Layout>
@@ -1146,6 +1177,16 @@ export default function POS() {
         <ReceiptModal
           sale={completedSale}
           onNewSale={() => setCompletedSale(null)}
+        />
+      )}
+      {showCreditModal && (
+        <CreditModal
+          onClose={() => setShowCreditModal(false)}
+          onSubmit={(creditData) => {
+            setShowCreditModal(false);
+            setMethod("credit");
+            handleCheckoutWithCredit(creditData);
+          }}
         />
       )}
     </Layout>
